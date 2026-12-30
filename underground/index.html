@@ -56,6 +56,11 @@
   const canvas = document.getElementById("unity-canvas");
   const loading = document.getElementById("loading");
   const message = document.getElementById("message");
+  // PC에서는 휴대폰 틀이 작아 글자의 획이 뭉개진다. 가로 900점쯤으로 크게 그려서 줄여 보인다. 진짜 휴대폰은 그대로 둔다.
+  function sharpness() {
+    const ratio = window.devicePixelRatio;
+    return ratio >= 2 ? ratio : Math.min(3, Math.max(ratio * 2, 900 / canvas.clientWidth));
+  }
   canvas.addEventListener("contextmenu", e => e.preventDefault());
   function fail(error) {
     message.textContent = "게임을 불러오지 못했습니다: " + (error && error.message || error);
@@ -63,6 +68,7 @@
   }
   if (typeof createUnityInstance === "undefined") fail("게임 파일을 찾을 수 없음");
   else createUnityInstance(canvas, {
+    devicePixelRatio: sharpness(),
     dataUrl: "Build/Web.data.unityweb",
     frameworkUrl: "Build/Web.framework.js.unityweb",
     codeUrl: "Build/Web.wasm.unityweb",
@@ -71,7 +77,13 @@
     productName: "내 집은 지하",
     productVersion: "1.0"
   }, p => document.getElementById("bar").style.width = Math.round(p * 100) + "%")
-    .then(() => { loading.hidden = true; canvas.focus(); })
+    .then(unity => {
+      loading.hidden = true;
+      canvas.focus();
+      // 창 크기나 화면 배율이 바뀌면 다시 맞춘다.
+      window.addEventListener("resize", () => unity.Module.devicePixelRatio = sharpness());
+      unity.Module.devicePixelRatio = sharpness();
+    })
     .catch(fail);
 </script>
 </body>
